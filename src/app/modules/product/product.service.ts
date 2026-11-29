@@ -73,12 +73,13 @@ type Exclude = 'category' | 'brand' | 'price';
 
 /** Builds the WHERE clause; `exclude` drops one facet so its own counts ignore its own filter. */
 const buildWhere = (
-  f: ProductFilter,
+  f: ProductFilter & { featured?: boolean },
   categorySlugs: string[] | null,
   usePrice: boolean,
   exclude?: Exclude,
 ): Prisma.ProductWhereInput => {
   const and: Prisma.ProductWhereInput[] = [];
+  if (f.featured) and.push({ featured: { isNot: null } });
   if (categorySlugs && exclude !== 'category') and.push({ category: { in: categorySlugs } });
   if (f.brand.length && exclude !== 'brand') and.push({ brand: { in: f.brand } });
   if (usePrice && exclude !== 'price' && (f.minPrice !== undefined || f.maxPrice !== undefined)) {
@@ -282,4 +283,42 @@ const DeleteProduct = async (id: string) => {
   ]);
 };
 
-export const ProductService = { GetAllProducts, SearchShopProducts, ListProductsPaged, GetProductBySku, GetProductById, CreateProduct, UpdateProduct, DeleteProduct };
+/** The homepage slider loads one shop page, so the selection may not exceed the shop page limit. */
+const MAX_FEATURED = 60;
+
+const GetFeaturedProductIds = async () => {
+  const rows = await prisma.featuredProduct.findMany({
+    select: { productId: true },
+    orderBy: { createdAt: 'asc' },
+  });
+  return rows.map((r) => r.productId);
+};
+
+const SetProductFeatured = async (id: string, featured: boolean) => {
+  if (!featured) {
+    // deleteMany: removing an unselected product is a no-op, not an error.
+    await prisma.featuredProduct.deleteMany({ where: { productId: id } });
+    return { productId: id, featured };
+  }
+  const product = await prisma.product.findUnique({ where: { id }, select: { id: true } });
+  if (!product) throw new AppError(httpStatus.NOT_FOUND, 'Product not found');
+  const others = await prisma.featuredProduct.count({ where: { productId: { not: id } } });
+  if (others >= MAX_FEATURED) {
+    throw new AppError(httpStatus.BAD_REQUEST, `You can feature at most ${MAX_FEATURED} products`);
+  }
+  await prisma.featuredProduct.upsert({ where: { productId: id }, update: {}, create: { productId: id } });
+  return { productId: id, featured };
+};
+
+export const ProductService = {
+  GetAllProducts,
+  SearchShopProducts,
+  ListProductsPaged,
+  GetProductBySku,
+  GetProductById,
+  CreateProduct,
+  UpdateProduct,
+  DeleteProduct,
+  GetFeaturedProductIds,
+  SetProductFeatured,
+};

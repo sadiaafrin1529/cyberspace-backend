@@ -8,9 +8,11 @@ const router = Router();
 router.get('/', ProductController.GetAllProducts);
 // Must stay above '/:id'.
 router.get('/shop', ProductController.SearchShopProducts);
+router.get('/featured', auth(Role.ADMIN), ProductController.GetFeaturedProductIds);
 router.get('/:id', ProductController.GetProductById);
 router.post('/', auth(Role.ADMIN), ProductController.CreateProduct);
 router.patch('/:id', auth(Role.ADMIN), ProductController.UpdateProduct);
+router.put('/:id/featured', auth(Role.ADMIN), ProductController.SetProductFeatured);
 router.delete('/:id', auth(Role.ADMIN), ProductController.DeleteProduct);
 
 export const productRouter = router;
