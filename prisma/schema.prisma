@@ -20,9 +20,17 @@ model Product {
   translations  ProductTranslation[]
   inquiries     Inquiry[]
   solutionItems SolutionBundleItem[]
+  featured      FeaturedProduct?
 
   @@index([category])
   @@index([syncedAt])
+}
+
+/// Products an admin selected for the homepage slider. A separate table keeps product queries independent of it.
+model FeaturedProduct {
+  productId String   @id
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 }
 
 model ProductTranslation {

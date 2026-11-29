@@ -3,7 +3,7 @@ import catchAsync from '../../utils/catchAsync';
 import { ProductService } from './product.service';
 import sendResponse from '../../utils/sendResponse';
 import httpStatus from 'http-status';
-import { productFilterSchema, shopQuerySchema } from './product.query';
+import { productFilterSchema, setFeaturedSchema, shopQuerySchema } from './product.query';
 
 const GetAllProducts = catchAsync(async (req: Request, res: Response) => {
   const filter = productFilterSchema.parse(req.query);
@@ -43,4 +43,24 @@ const DeleteProduct = catchAsync(async (req: Request, res: Response) => {
   sendResponse(res, { success: true, statusCode: httpStatus.OK, message: 'Product deleted' });
 });
 
-export const ProductController = { GetAllProducts, SearchShopProducts, GetProductById, CreateProduct, UpdateProduct, DeleteProduct };
+const GetFeaturedProductIds = catchAsync(async (_req: Request, res: Response) => {
+  const result = await ProductService.GetFeaturedProductIds();
+  sendResponse(res, { success: true, statusCode: httpStatus.OK, message: 'Featured products retrieved', data: result });
+});
+
+const SetProductFeatured = catchAsync(async (req: Request, res: Response) => {
+  const { featured } = setFeaturedSchema.parse(req.body);
+  const result = await ProductService.SetProductFeatured(String(req.params.id), featured);
+  sendResponse(res, { success: true, statusCode: httpStatus.OK, message: 'Featured selection updated', data: result });
+});
+
+export const ProductController = {
+  GetAllProducts,
+  SearchShopProducts,
+  GetProductById,
+  CreateProduct,
+  UpdateProduct,
+  DeleteProduct,
+  GetFeaturedProductIds,
+  SetProductFeatured,
+};
