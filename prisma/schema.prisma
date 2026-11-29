@@ -62,6 +62,20 @@ model Setting {
   value Boolean
 }
 
+/// Single row (id = 1): the office shown on the public Contact page. AZ/RU fall back to EN.
+model OfficeLocation {
+  id        Int      @id @default(1)
+  titleEN   String
+  titleAZ   String   @default("")
+  titleRU   String   @default("")
+  addressEN String
+  addressAZ String   @default("")
+  addressRU String   @default("")
+  latitude  Float
+  longitude Float
+  updatedAt DateTime @default(now()) @updatedAt
+}
+
 model User {
   id                 Int       @id @default(autoincrement())
   email              String    @unique
